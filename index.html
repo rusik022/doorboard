@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="У двери">
+<meta name="format-detection" content="telephone=no">
+<title>У двери</title>
+<style>
+  /* Пишем «по-старому» (flexbox с -webkit-, без CSS-переменных и grid),
+     чтобы работало даже на iPad с iOS 9. */
+  * { -webkit-box-sizing: border-box; box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0e1116; color: #e8ecf1; }
+  body {
+    font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+    overflow: hidden;
+  }
+  .flex { display: -webkit-box; display: -webkit-flex; display: flex; }
+  .col { -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; }
+  #app { height: 100%; padding: 16px 16px 14px; }
+  .row { margin-bottom: 14px; min-height: 0; }
+  .grow { -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; min-height: 0; }
+  .card {
+    background: #171c24; border: 1px solid #222a35; border-radius: 18px;
+    padding: 14px 16px; position: relative; overflow: hidden; min-width: 0; min-height: 0;
+  }
+  .card h2 { font-size: 12px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #7d8a9c; margin-bottom: 8px; }
+  .upd { position: absolute; top: 14px; right: 16px; font-size: 11px; color: #4f5b6b; }
+  .muted { color: #7d8a9c; }
+  .err { color: #c98a6b; font-size: 14px; }
+
+  /* Шапка */
+  #top { -webkit-box-align: end; -webkit-align-items: flex-end; align-items: flex-end; }
+  #clock { font-size: 84px; font-weight: 200; line-height: 0.9; letter-spacing: -2px; }
+  #dateBox { margin-left: 20px; padding-bottom: 4px; }
+  #weekday { font-size: 24px; font-weight: 500; text-transform: capitalize; }
+  #date { font-size: 17px; color: #9aa6b6; margin-top: 2px; }
+  #topRight { margin-left: auto; text-align: right; padding-bottom: 4px; }
+  #greeting { font-size: 19px; color: #c9d2de; }
+  #sun { font-size: 14px; color: #7d8a9c; margin-top: 4px; }
+
+  /* Ряд 2: погода | одежда | календарь */
+  #weatherCard { -webkit-box-flex: 1.25; -webkit-flex: 1.25 1 0; flex: 1.25 1 0; margin-right: 14px; }
+  #wearCard    { -webkit-box-flex: 1;    -webkit-flex: 1 1 0;    flex: 1 1 0;    margin-right: 14px; }
+  #calCard     { -webkit-box-flex: 0.85; -webkit-flex: 0.85 1 0; flex: 0.85 1 0; }
+
+  /* Погода */
+  #nowLine { -webkit-box-align: center; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  #nowIcon { font-size: 50px; line-height: 1; margin-right: 10px; }
+  #nowTemp { font-size: 62px; font-weight: 300; line-height: 1; letter-spacing: -2px; margin-right: 14px; }
+  #nowInfo { font-size: 14px; color: #9aa6b6; line-height: 1.45; }
+  #nowInfo b { color: #e8ecf1; font-weight: 500; }
+  #hours { margin-top: 10px; }
+  .h { -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; text-align: center; font-size: 12px; color: #9aa6b6; }
+  .h .i { font-size: 20px; margin: 2px 0; }
+  .h .t { font-size: 15px; color: #e8ecf1; }
+  .h .p { font-size: 11px; color: #5fa8e8; height: 13px; }
+  #days { margin-top: 8px; border-top: 1px solid #222a35; padding-top: 6px; }
+  .d { -webkit-box-align: center; -webkit-align-items: center; align-items: center; font-size: 14px; padding: 3px 0; }
+  .d .n { width: 70px; color: #9aa6b6; }
+  .d .i { width: 30px; font-size: 18px; }
+  .d .w { color: #7d8a9c; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; }
+  .d .r { white-space: nowrap; margin-left: 6px; }
+  .d .r span { color: #7d8a9c; }
+
+  /* Как одеться */
+  #wearTitle { font-size: 21px; font-weight: 500; line-height: 1.2; margin-bottom: 6px; }
+  .wear { font-size: 15px; line-height: 1.4; padding-left: 18px; position: relative; }
+  .wear:before { content: "•"; position: absolute; left: 4px; color: #5f6d80; }
+  .alert { margin-top: 6px; padding: 5px 10px; border-radius: 9px; background: #2a2116; color: #f0c48a; font-size: 13px; line-height: 1.3; }
+  .alert.blue { background: #16222e; color: #8cc4f2; }
+  .alert.red { background: #2e1818; color: #f29a8c; }
+  #air { margin-top: 8px; font-size: 14px; line-height: 1.35; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 5px; margin-right: 6px; }
+
+  /* Календарь */
+  #month { width: 100%; border-collapse: collapse; }
+  #month td { text-align: center; font-size: 12px; padding: 2px 0; color: #9aa6b6; position: relative; }
+  #month td.mn { text-align: left; color: #e8ecf1; font-size: 14px; padding-bottom: 4px; }
+  #month td.wk { color: #5f6d80; font-size: 10px; }
+  #month td.we { color: #c98a6b; }
+  #month td.today span { background: #e8ecf1; color: #0e1116; border-radius: 10px; padding: 1px 5px; font-weight: 600; }
+  #month td.has:after { content: ""; position: absolute; bottom: -1px; left: 50%; margin-left: -2px; width: 4px; height: 4px; border-radius: 2px; background: #5fa8e8; }
+  #events { margin-top: 6px; }
+  .ev { font-size: 14px; padding: 2px 0; line-height: 1.3; }
+  .ev .et { color: #5fa8e8; display: inline-block; min-width: 44px; }
+  .evday { font-size: 11px; color: #7d8a9c; text-transform: uppercase; letter-spacing: 1px; margin-top: 5px; }
+
+  /* Ряд 3: новости | напоминания + курсы */
+  #newsRow { -webkit-box-flex: 2; -webkit-flex: 2 1 0; flex: 2 1 0; min-width: 0; min-height: 0; margin-right: 14px; }
+  #kzCard { -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; margin-right: 14px; }
+  #worldCard { -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; }
+  #side { -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; min-height: 0; }
+  #remindCard { -webkit-box-flex: 1; -webkit-flex: 1 1 auto; flex: 1 1 auto; margin-bottom: 14px; }
+  #fxCard { -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+  .news { font-size: 15px; line-height: 1.3; padding: 6px 0; border-bottom: 1px solid #1f2630; }
+  .news .tm { color: #5f6d80; font-size: 12px; margin-right: 6px; }
+  .remind { font-size: 14px; line-height: 1.4; }
+  .fxl { font-size: 15px; line-height: 1.6; }
+  .fxl b { font-weight: 500; }
+  .fxl span { display: inline-block; min-width: 46%; }
+  .hidden { display: none; }
+
+  /* Ночной режим: экран тускнеет, чтобы не светил в прихожей */
+  #night { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; opacity: 0; pointer-events: none; -webkit-transition: opacity 2s; transition: opacity 2s; }
+
+  /* Портрет (iPad вертикально) */
+  @media (orientation: portrait) {
+    #r2 { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+    #weatherCard, #wearCard { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 49%; width: -webkit-calc(50% - 7px); width: calc(50% - 7px); }
+    #wearCard { margin-right: 0; }
+    #calCard { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 100%; margin-top: 14px; }
+    #calWrap { -webkit-box-orient: horizontal; -webkit-flex-direction: row; flex-direction: row; }
+    #month { width: 46%; }
+    #events { margin: 0 0 0 22px; -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; }
+    #r3 { -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; }
+    #side { -webkit-box-ordinal-group: 0; -webkit-order: -1; order: -1; -webkit-flex: 0 0 auto; flex: 0 0 auto;
+            -webkit-box-orient: horizontal; -webkit-flex-direction: row; flex-direction: row; margin-bottom: 14px; }
+    #remindCard { margin: 0 14px 0 0; -webkit-flex: 1 1 0; flex: 1 1 0; }
+    #fxCard { -webkit-flex: 0 0 auto; flex: 0 0 auto; width: 270px; }
+    #newsRow { margin-right: 0; -webkit-flex: 1 1 0; flex: 1 1 0; }
+    #clock { font-size: 72px; }
+  }
+</style>
+</head>
+<body>
+<div id="app" class="flex col">
+  <div class="row flex" id="top">
+    <div id="clock">--:--</div>
+    <div id="dateBox">
+      <div id="weekday"></div>
+      <div id="date"></div>
+    </div>
+    <div id="topRight">
+      <div id="greeting"></div>
+      <div id="sun"></div>
+    </div>
+  </div>
+
+  <div class="row flex" id="r2">
+    <div class="card" id="weatherCard">
+      <h2>Погода · <span id="cityName"></span></h2><div class="upd" id="wxUpd"></div>
+      <div id="weather"><div class="muted">Загружаю…</div></div>
+    </div>
+    <div class="card" id="wearCard">
+      <h2>Как одеться</h2>
+      <div id="wear"><div class="muted">Жду прогноз…</div></div>
+      <div id="air"></div>
+    </div>
+    <div class="card" id="calCard">
+      <h2>Календарь</h2>
+      <div id="calWrap" class="flex col">
+        <table id="month"></table>
+        <div id="events"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row flex grow" id="r3">
+    <div class="flex" id="newsRow">
+      <div class="card" id="kzCard">
+        <h2>Казахстан</h2><div class="upd" id="kzUpd"></div>
+        <div id="newsKz"><div class="muted">Загружаю…</div></div>
+      </div>
+      <div class="card" id="worldCard">
+        <h2>Мир</h2><div class="upd" id="worldUpd"></div>
+        <div id="newsWorld"><div class="muted">Загружаю…</div></div>
+      </div>
+    </div>
+    <div class="flex col" id="side">
+      <div class="card" id="remindCard"><h2>Не забудь</h2><div id="remind" class="remind"></div></div>
+      <div class="card" id="fxCard"><h2>Курс, ₸</h2><div id="fx" class="fxl muted">…</div></div>
+    </div>
+  </div>
+</div>
+<div id="night"></div>
+
+<script>
+/* ================== НАСТРОЙКИ (меняй тут) ================== */
+var CONFIG = {
+  city: "Усть-Каменогорск",
+  lat: 49.9483,
+  lon: 82.6275,
+  timezone: "Asia/Almaty",
+
+  // Новости: RSS-ленты. Берём первую, которая ответила.
+  newsKz: [
+    "https://kaztag.kz/upload/export/yandex-news.xml",
+    "https://tengrinews.kz/news.rss"
+  ],
+  newsWorld: [
+    "https://feeds.bbci.co.uk/russian/rss.xml"
+  ],
+  newsCount: 8, // максимум; то, что не влезает в экран, скрывается само
+  // Сервис, который превращает RSS в JSON (бесплатно до 10 000 запросов в день).
+  // Можно заменить на свой вебхук n8n, который отдаёт тот же формат.
+  rssProxy: "https://api.rss2json.com/v1/api.json?rss_url=",
+
+  // Google Календарь: вставь сюда ссылку на опубликованный Apps Script (см. инструкцию).
+  // Пока пусто — показывается только сетка месяца.
+  calendarUrl: "",
+
+  // Курсы к тенге
+  currencies: ["USD", "EUR", "RUB", "CNY"],
+
+  // Напоминания по дням недели (0 = вс, 1 = пн … 6 = сб)
+  reminders: [
+    { days: [1, 3, 5], text: "🏊 Сегодня плавание в 21:00 — сумка для бассейна" }
+  ],
+  alwaysRemind: "🔑 Ключи · 📱 телефон · 👛 кошелёк",
+
+  // Ночной режим: с какого по какой час экран тускнеет
+  nightFrom: 23, nightTo: 6, nightDim: 0.75
+};
+/* =========================================================== */
+
+var MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+var MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+var WEEKDAYS = ["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
+var WD_SHORT = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+
+function $(id) { return document.getElementById(id); }
+function pad(n) { return n < 10 ? "0" + n : "" + n; }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function nowHM() { var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function signed(t) { t = Math.round(t); return (t > 0 ? "+" : (t < 0 ? "−" : "")) + Math.abs(t) + "°"; }
+
+// Простой GET через XMLHttpRequest (fetch на старых iPad нет)
+function getJSON(url, ok, fail) {
+  var x = new XMLHttpRequest();
+  x.open("GET", url, true);
+  x.timeout = 15000;
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) return;
+    if (x.status >= 200 && x.status < 300) {
+      var data;
+      try { data = JSON.parse(x.responseText); } catch (e) { if (fail) fail("bad json"); return; }
+      ok(data);
+    } else if (fail) { fail("http " + x.status); }
+  };
+  x.ontimeout = function () { if (fail) fail("timeout"); };
+  x.send();
+}
+
+// JSONP — для календаря (обходит ограничения CORS на любом браузере)
+var jsonpN = 0;
+function jsonp(url, ok, fail) {
+  var name = "__cb" + (jsonpN++) + "_" + new Date().getTime();
+  var s = document.createElement("script");
+  var done = false;
+  var timer = setTimeout(function () { if (!done) { done = true; cleanup(); if (fail) fail("timeout"); } }, 20000);
+  function cleanup() { try { delete window[name]; } catch (e) { window[name] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+  window[name] = function (data) { if (done) return; done = true; clearTimeout(timer); cleanup(); ok(data); };
+  s.onerror = function () { if (done) return; done = true; clearTimeout(timer); cleanup(); if (fail) fail("load"); };
+  s.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + "callback=" + name;
+  document.body.appendChild(s);
+}
+
+/* ---------- Часы, дата, приветствие, ночной режим ---------- */
+function tickClock() {
+  var d = new Date(), h = d.getHours();
+  $("clock").innerHTML = pad(h) + ":" + pad(d.getMinutes());
+  $("weekday").innerHTML = WEEKDAYS[d.getDay()];
+  $("date").innerHTML = d.getDate() + " " + MONTHS_GEN[d.getMonth()] + " " + d.getFullYear();
+  var g = h < 5 ? "Доброй ночи" : h < 12 ? "Доброе утро" : h < 18 ? "Добрый день" : "Добрый вечер";
+  $("greeting").innerHTML = g + ", Руслан";
+  var night = CONFIG.nightFrom > CONFIG.nightTo ? (h >= CONFIG.nightFrom || h < CONFIG.nightTo) : (h >= CONFIG.nightFrom && h < CONFIG.nightTo);
+  $("night").style.opacity = night ? CONFIG.nightDim : 0;
+  renderReminders(d);
+}
+
+/* ---------- Погода (Open-Meteo, без ключа) ---------- */
+var WMO = {
+  0: ["Ясно", "☀️", "🌙"], 1: ["Преимущественно ясно", "🌤", "🌙"], 2: ["Переменная облачность", "⛅️", "☁️"], 3: ["Пасмурно", "☁️", "☁️"],
+  45: ["Туман", "🌫", "🌫"], 48: ["Изморозь, туман", "🌫", "🌫"],
+  51: ["Лёгкая морось", "🌦", "🌧"], 53: ["Морось", "🌦", "🌧"], 55: ["Сильная морось", "🌧", "🌧"],
+  56: ["Ледяная морось", "🌧", "🌧"], 57: ["Ледяная морось", "🌧", "🌧"],
+  61: ["Небольшой дождь", "🌦", "🌧"], 63: ["Дождь", "🌧", "🌧"], 65: ["Ливень", "🌧", "🌧"],
+  66: ["Ледяной дождь", "🌧", "🌧"], 67: ["Ледяной дождь", "🌧", "🌧"],
+  71: ["Небольшой снег", "🌨", "🌨"], 73: ["Снег", "🌨", "🌨"], 75: ["Сильный снег", "❄️", "❄️"], 77: ["Снежная крупа", "🌨", "🌨"],
+  80: ["Ливневый дождь", "🌦", "🌧"], 81: ["Ливневый дождь", "🌧", "🌧"], 82: ["Сильный ливень", "⛈", "⛈"],
+  85: ["Снегопад", "🌨", "🌨"], 86: ["Сильный снегопад", "❄️", "❄️"],
+  95: ["Гроза", "⛈", "⛈"], 96: ["Гроза с градом", "⛈", "⛈"], 99: ["Гроза с градом", "⛈", "⛈"]
+};
+function wmo(code, isDay) { var w = WMO[code] || ["—", "🌡", "🌡"]; return { text: w[0], icon: isDay === 0 ? w[2] : w[1] }; }
+function isSnow(c) { return (c >= 71 && c <= 77) || c === 85 || c === 86; }
+function isRain(c) { return (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95; }
+function isIcy(c) { return c === 56 || c === 57 || c === 66 || c === 67; }
+
+function loadWeather() {
+  var u = "https://api.open-meteo.com/v1/forecast?latitude=" + CONFIG.lat + "&longitude=" + CONFIG.lon +
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,is_day" +
+    "&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,is_day" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max" +
+    "&timezone=" + encodeURIComponent(CONFIG.timezone) + "&wind_speed_unit=ms&forecast_days=4";
+  getJSON(u, function (d) {
+    try { renderWeather(d); renderWear(d); $("wxUpd").innerHTML = nowHM(); setTimeout(fitAll, 50); }
+    catch (e) { $("weather").innerHTML = '<div class="err">Ошибка обработки погоды</div>'; }
+  }, function () {
+    if (!$("nowTemp")) $("weather").innerHTML = '<div class="err">Нет связи с сервером погоды. Повторю через пару минут.</div>';
+    setTimeout(loadWeather, 120000);
+  });
+}
+
+function hourIndex(d) {
+  // Ищем текущий час, сравнивая строки "YYYY-MM-DDTHH" (без парсинга дат — надёжно на старом Safari)
+  var key = d.current.time.substr(0, 13), t = d.hourly.time;
+  for (var i = 0; i < t.length; i++) if (t[i].substr(0, 13) >= key) return i;
+  return 0;
+}
+
+function renderWeather(d) {
+  var c = d.current, w = wmo(c.weather_code, c.is_day);
+  var html = '<div id="nowLine" class="flex"><div id="nowIcon">' + w.icon + '</div><div id="nowTemp">' + signed(c.temperature_2m) + '</div>' +
+    '<div id="nowInfo"><b>' + w.text + '</b><br>Ощущается как <b>' + signed(c.apparent_temperature) + '</b><br>' +
+    'Ветер ' + Math.round(c.wind_speed_10m) + ' м/с' + (c.wind_gusts_10m > c.wind_speed_10m + 3 ? ', порывы до ' + Math.round(c.wind_gusts_10m) : '') +
+    ' · влажность ' + Math.round(c.relative_humidity_2m) + '%</div></div>';
+
+  // Почасовой прогноз: каждые 2 часа на 12 часов вперёд
+  var i0 = hourIndex(d), h = d.hourly;
+  html += '<div id="hours" class="flex">';
+  for (var k = 1; k <= 6; k++) {
+    var i = i0 + k * 2; if (i >= h.time.length) break;
+    var hw = wmo(h.weather_code[i], h.is_day[i]);
+    var pp = h.precipitation_probability[i];
+    html += '<div class="h"><div>' + h.time[i].substr(11, 5) + '</div><div class="i">' + hw.icon + '</div><div class="t">' + signed(h.temperature_2m[i]) +
+      '</div><div class="p">' + (pp >= 20 ? pp + '%' : '') + '</div></div>';
+  }
+  html += '</div>';
+
+  // На 3 дня
+  var dd = d.daily;
+  html += '<div id="days">';
+  for (var j = 1; j < dd.time.length && j <= 3; j++) {
+    var p = dd.time[j].split("-");
+    var dt = new Date(+p[0], +p[1] - 1, +p[2]);
+    var name = j === 1 ? "Завтра" : WD_SHORT[dt.getDay()] + ", " + dt.getDate();
+    var dw = wmo(dd.weather_code[j], 1);
+    html += '<div class="d flex"><div class="n">' + name + '</div><div class="i">' + dw.icon + '</div><div class="w">' + dw.text +
+      '</div><div class="r">' + signed(dd.temperature_2m_max[j]) + ' <span>/ ' + signed(dd.temperature_2m_min[j]) + '</span></div></div>';
+  }
+  html += '</div>';
+  $("weather").innerHTML = html;
+  $("sun").innerHTML = "☀︎ " + dd.sunrise[0].substr(11, 5) + " &nbsp; ☾ " + dd.sunset[0].substr(11, 5);
+}
+
+/* ---------- Как одеться: правила по «ощущается как», ветру и осадкам ---------- */
+function renderWear(d) {
+  var h = d.hourly, i0 = hourIndex(d), c = d.current;
+  // Смотрим ближайшие 10 часов — столько примерно проводишь вне дома
+  var end = Math.min(i0 + 10, h.time.length - 1);
+  var minF = c.apparent_temperature, maxF = c.apparent_temperature, maxP = 0, maxW = c.wind_speed_10m, snow = isSnow(c.weather_code), rain = isRain(c.weather_code), icy = isIcy(c.weather_code);
+  var minT = c.temperature_2m, maxT = c.temperature_2m;
+  for (var i = i0; i <= end; i++) {
+    if (h.apparent_temperature[i] < minF) minF = h.apparent_temperature[i];
+    if (h.apparent_temperature[i] > maxF) maxF = h.apparent_temperature[i];
+    if (h.temperature_2m[i] < minT) minT = h.temperature_2m[i];
+    if (h.temperature_2m[i] > maxT) maxT = h.temperature_2m[i];
+    if (h.precipitation_probability[i] > maxP) maxP = h.precipitation_probability[i];
+    if (h.wind_speed_10m[i] > maxW) maxW = h.wind_speed_10m[i];
+    if (h.precipitation_probability[i] >= 40) {
+      if (isSnow(h.weather_code[i])) snow = true;
+      if (isRain(h.weather_code[i])) rain = true;
+      if (isIcy(h.weather_code[i])) icy = true;
+    }
+  }
+  var f = c.apparent_temperature, title, items;
+  if (f <= -25)      { title = "Лютый мороз — одевайся по максимуму"; items = ["Пуховик или дублёнка, длинные", "Термобельё + флиска или свитер", "Утеплённые штаны", "Шапка-ушанка, шарф или балаклава", "Варежки (теплее перчаток)", "Зимние ботинки с мехом, шерстяные носки"]; }
+  else if (f <= -15) { title = "Сильный мороз"; items = ["Пуховик", "Термобельё под одежду", "Тёплая шапка и шарф", "Утеплённые перчатки", "Зимняя обувь, тёплые носки"]; }
+  else if (f <= -5)  { title = "Морозно"; items = ["Зимняя куртка", "Свитер или худи", "Шапка, шарф, перчатки", "Зимняя обувь"]; }
+  else if (f <= 3)   { title = "Холодно, около нуля"; items = ["Тёплая куртка", "Шапка и перчатки", "Непромокаемая обувь"]; }
+  else if (f <= 10)  { title = "Прохладно"; items = ["Демисезонная куртка", "Кофта или свитер", "Закрытая обувь"]; }
+  else if (f <= 17)  { title = "Свежо"; items = ["Лёгкая куртка или ветровка", "Худи или лонгслив"]; }
+  else if (f <= 24)  { title = "Комфортно"; items = ["Футболка", "Лёгкая кофта на вечер"]; }
+  else               { title = "Жарко"; items = ["Лёгкая одежда, шорты", "Кепка, солнечные очки", "Бутылка воды"]; }
+
+  var html = '<div id="wearTitle">' + title + '</div>';
+  for (var k = 0; k < items.length; k++) html += '<div class="wear">' + items[k] + '</div>';
+
+  if (maxF - minF >= 7) {
+    html += '<div class="alert blue">' + (minF < f ? "Позже похолодает — до " + signed(minF) + " по ощущениям" : "Позже потеплеет — до " + signed(maxF) + " по ощущениям") + '</div>';
+  }
+  if (icy || (minT <= 1 && maxT >= -2 && (rain || maxP >= 50))) html += '<div class="alert red">⚠️ Возможен гололёд — обувь с нескользящей подошвой</div>';
+  if (rain && maxP >= 40) html += '<div class="alert blue">☔️ Возьми зонт — осадки до ' + maxP + '%</div>';
+  if (snow) html += '<div class="alert blue">🌨 Снег — обувь, которая не промокает</div>';
+  if (maxW >= 10) html += '<div class="alert">💨 Ветер до ' + Math.round(maxW) + ' м/с — капюшон или ветрозащита</div>';
+  var uv = d.daily.uv_index_max[0];
+  if (uv >= 6) html += '<div class="alert">😎 Сильное солнце (УФ ' + Math.round(uv) + ') — очки и крем</div>';
+  $("wear").innerHTML = html;
+}
+
+/* ---------- Качество воздуха (актуально для Усть-Каменогорска) ---------- */
+function loadAir() {
+  var u = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + CONFIG.lat + "&longitude=" + CONFIG.lon +
+    "&current=pm2_5,pm10&timezone=" + encodeURIComponent(CONFIG.timezone);
+  getJSON(u, function (d) {
+    var pm = d.current.pm2_5, txt, col, tip = "";
+    if (pm == null) { $("air").innerHTML = ""; return; }
+    if (pm <= 12) { txt = "хороший"; col = "#4cc38a"; }
+    else if (pm <= 35) { txt = "умеренный"; col = "#d8c35a"; }
+    else if (pm <= 55) { txt = "вредный для чувствительных"; col = "#e89a4c"; tip = "Не задерживайся на улице"; }
+    else if (pm <= 150) { txt = "плохой"; col = "#e8604c"; tip = "Лучше надеть маску"; }
+    else { txt = "очень плохой"; col = "#b04ce8"; tip = "Маска обязательно, окна закрыть"; }
+    $("air").innerHTML = '<span class="dot" style="background:' + col + '"></span>Воздух: <b>' + txt + '</b> <span class="muted">· PM2.5 ' + Math.round(pm) + ' мкг/м³</span>' +
+      (tip ? '<div class="muted" style="margin-top:4px">' + tip + '</div>' : '');
+  }, function () { /* молча — не критично */ });
+}
+
+/* ---------- Новости (RSS → JSON) ---------- */
+function parseRssTime(s) {
+  // rss2json отдаёт "YYYY-MM-DD HH:MM:SS" в UTC
+  var m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(s || "");
+  if (!m) return null;
+  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
+}
+function loadNews(feeds, boxId, updId) {
+  var idx = 0;
+  function tryNext() {
+    if (idx >= feeds.length) {
+      if (!$(boxId).getAttribute("data-ok")) $(boxId).innerHTML = '<div class="err">Новости не загрузились</div>';
+      return;
+    }
+    var url = CONFIG.rssProxy + encodeURIComponent(feeds[idx++]);
+    getJSON(url, function (d) {
+      if (!d || d.status !== "ok" || !d.items || !d.items.length) { tryNext(); return; }
+      var html = "", n = Math.min(CONFIG.newsCount, d.items.length);
+      for (var i = 0; i < n; i++) {
+        var it = d.items[i], t = parseRssTime(it.pubDate);
+        html += '<div class="news" data-link="' + esc(it.link) + '">' + (t ? '<span class="tm">' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + '</span>' : '') + esc(it.title) + '</div>';
+      }
+      $(boxId).innerHTML = html;
+      $(boxId).setAttribute("data-ok", "1");
+      fit(boxId);
+      $(updId).innerHTML = nowHM();
+    }, tryNext);
+  }
+  tryNext();
+}
+
+/* ---------- Календарь ---------- */
+var calendarDays = {};
+function renderMonth() {
+  var d = new Date(), y = d.getFullYear(), m = d.getMonth(), today = d.getDate();
+  var first = new Date(y, m, 1), startWd = (first.getDay() + 6) % 7; // понедельник = 0
+  var daysIn = new Date(y, m + 1, 0).getDate();
+  var html = '<tr><td colspan="7" class="mn">' + MONTHS[m] + '</td></tr><tr>';
+  var wk = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+  for (var i = 0; i < 7; i++) html += '<td class="wk">' + wk[i] + '</td>';
+  html += '</tr><tr>';
+  for (i = 0; i < startWd; i++) html += '<td></td>';
+  for (var day = 1; day <= daysIn; day++) {
+    var col = (startWd + day - 1) % 7;
+    var key = y + "-" + pad(m + 1) + "-" + pad(day);
+    var cls = [];
+    if (col >= 5) cls.push("we");
+    if (day === today) cls.push("today");
+    if (calendarDays[key]) cls.push("has");
+    html += '<td class="' + cls.join(" ") + '"><span>' + day + '</span></td>';
+    if (col === 6 && day < daysIn) html += '</tr><tr>';
+  }
+  html += '</tr>';
+  $("month").innerHTML = html;
+}
+function loadCalendar() {
+  if (!CONFIG.calendarUrl) {
+    $("events").innerHTML = "";
+    renderMonth();
+    return;
+  }
+  jsonp(CONFIG.calendarUrl, function (list) {
+    calendarDays = {};
+    var today = ymd(new Date()), tm = new Date(); tm.setDate(tm.getDate() + 1); var tomorrow = ymd(tm);
+    var html = "", lastDay = "", shown = 0;
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      calendarDays[e.d] = true;
+      if (shown >= 6) continue;
+      if (e.d !== lastDay) {
+        var p = e.d.split("-");
+        var label = e.d === today ? "Сегодня" : e.d === tomorrow ? "Завтра" : (+p[2]) + " " + MONTHS_GEN[+p[1] - 1];
+        html += '<div class="evday">' + label + '</div>';
+        lastDay = e.d;
+      }
+      html += '<div class="ev"><span class="et">' + (e.allDay ? "весь день" : esc(e.t)) + '</span> ' + esc(e.title) + '</div>';
+      shown++;
+    }
+    $("events").innerHTML = html || '<div class="muted" style="font-size:14px">На ближайшие дни ничего нет 🙌</div>';
+    renderMonth();
+    fitAll();
+  }, function () {
+    $("events").innerHTML = '<div class="err">Календарь не ответил</div>';
+    renderMonth();
+  });
+}
+
+/* ---------- Курсы валют к тенге ---------- */
+function loadFx() {
+  getJSON("https://open.er-api.com/v6/latest/USD", function (d) {
+    if (!d || !d.rates || !d.rates.KZT) return;
+    var html = "";
+    for (var i = 0; i < CONFIG.currencies.length; i++) {
+      var c = CONFIG.currencies[i], r = d.rates[c]; if (!r) continue;
+      var v = d.rates.KZT / r;
+      html += '<span>' + c + ' <b>' + (v < 20 ? v.toFixed(2) : v.toFixed(1)) + '</b></span>';
+    }
+    $("fx").innerHTML = html;
+    $("fx").className = "fxl";
+  }, function () {});
+}
+
+/* ---------- Напоминания ---------- */
+function renderReminders(d) {
+  var wd = d.getDay(), parts = [];
+  for (var i = 0; i < CONFIG.reminders.length; i++) {
+    var r = CONFIG.reminders[i];
+    for (var j = 0; j < r.days.length; j++) if (r.days[j] === wd) { parts.push(r.text); break; }
+  }
+  parts.push('<span class="muted">' + CONFIG.alwaysRemind + '</span>');
+  $("remind").innerHTML = parts.join("<br>");
+}
+
+/* ---------- Прячем строки, которые не влезают в карточку ---------- */
+function fit(boxId) {
+  var box = $(boxId); if (!box) return;
+  var card = box.parentNode; while (card && !/(^| )card( |$)/.test(card.className)) card = card.parentNode;
+  if (!card) return;
+  var kids = box.children, last = null, i;
+  for (i = 0; i < kids.length; i++) { kids[i].className = kids[i].className.replace(/ ?hidden/g, ""); kids[i].style.borderBottom = ""; }
+  var limit = card.getBoundingClientRect().bottom - 10;
+  for (i = 0; i < kids.length; i++) {
+    if (kids[i].getBoundingClientRect().bottom > limit) kids[i].className += " hidden";
+    else last = kids[i];
+  }
+  if (last && /news/.test(last.className)) last.style.borderBottom = "0";
+}
+function fitAll() { fit("newsKz"); fit("newsWorld"); fit("events"); fit("wear"); }
+window.addEventListener("resize", function () { setTimeout(fitAll, 300); }, false);
+window.addEventListener("orientationchange", function () { setTimeout(fitAll, 500); }, false);
+
+/* ---------- Нажатие на новость — открыть статью ---------- */
+document.addEventListener("click", function (ev) {
+  var el = ev.target;
+  while (el && el !== document && !(el.getAttribute && el.getAttribute("data-link"))) el = el.parentNode;
+  if (!el || el === document) return;
+  var link = el.getAttribute("data-link");
+  if (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) Telegram.WebApp.openLink(link);
+  else window.open(link, "_blank");
+}, false);
+
+/* ---------- Telegram Mini App (если открыто внутри Telegram) ---------- */
+function initTelegram() {
+  if (!/tgWebApp/.test(location.hash + location.search)) return;
+  var s = document.createElement("script");
+  s.src = "https://telegram.org/js/telegram-web-app.js";
+  s.onload = function () {
+    try {
+      var tg = window.Telegram.WebApp;
+      tg.ready(); tg.expand();
+      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+      if (tg.requestFullscreen && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0")) tg.requestFullscreen();
+      if (tg.setHeaderColor) tg.setHeaderColor("#0e1116");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#0e1116");
+    } catch (e) {}
+  };
+  document.head.appendChild(s);
+}
+
+/* ---------- Запуск и расписание обновлений ---------- */
+function start() {
+  $("cityName").innerHTML = CONFIG.city;
+  initTelegram();
+  tickClock();
+  setInterval(tickClock, 10000);
+  loadWeather(); setInterval(loadWeather, 10 * 60000);
+  loadAir();     setInterval(loadAir, 30 * 60000);
+  loadNews(CONFIG.newsKz, "newsKz", "kzUpd");
+  loadNews(CONFIG.newsWorld, "newsWorld", "worldUpd");
+  setInterval(function () { loadNews(CONFIG.newsKz, "newsKz", "kzUpd"); loadNews(CONFIG.newsWorld, "newsWorld", "worldUpd"); }, 15 * 60000);
+  loadCalendar(); setInterval(loadCalendar, 10 * 60000);
+  loadFx();       setInterval(loadFx, 60 * 60000);
+  // Раз в сутки, в 4 утра, перезагружаем страницу целиком — чтобы старый iPad не «копил» память
+  var startedDay = new Date().getDate();
+  setInterval(function () { var d = new Date(); if (d.getHours() === 4 && d.getDate() !== startedDay) location.reload(); }, 5 * 60000);
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, false); else start();
+</script>
+</body>
+</html>
